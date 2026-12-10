@@ -1,0 +1,11 @@
+{
+  "strict_checkpoint_load": "passed",
+  "synthetic_input": "640x480 uniform gray RGB (not a road photo)",
+  "detections": [],
+  "inference_seconds": 2.7481088740000814,
+  "torch": "2.10.0+cpu",
+  "torchvision": "0.25.0+cpu",
+  "threads": 2,
+  "environment": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "flask_routes": "not run: Flask unavailable"
+}
