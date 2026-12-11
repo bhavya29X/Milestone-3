@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoadScan | Damage Detection</title>
+<script>document.documentElement.classList.add('js')</script>
+<style>
+@font-face{font-family:"Archivo";src:url("{{ url_for('static', filename='fonts/archivo-latin.woff2') }}") format("woff2");font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Archivo";src:url("{{ url_for('static', filename='fonts/archivo-latin-ext.woff2') }}") format("woff2");font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"JetBrains Mono";src:url("{{ url_for('static', filename='fonts/jetbrains-mono-latin.woff2') }}") format("woff2");font-weight:100 800;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"JetBrains Mono";src:url("{{ url_for('static', filename='fonts/jetbrains-mono-latin-ext.woff2') }}") format("woff2");font-weight:100 800;font-style:normal;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+:root{
+  --paper:#EDF0F2; --sheet:#F7F9FA; --ink:#15171A; --muted:#58616B;
+  --rule:#B9C1C9; --grid:#D5DBE1; --paint:#F3C613; --danger:#A3202A;
+  --gutter:clamp(16px,4vw,48px); --ease:cubic-bezier(.16,1,.3,1);
+  --sans:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{--paper:#0F1316;--sheet:#161B20;--ink:#E9EEF2;--muted:#A3AEB8;--rule:#38424C;--grid:#1F272E;--danger:#FF8C84}
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;background:var(--paper);scrollbar-color:var(--rule) var(--paper);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.55 var(--sans);caret-color:var(--ink);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:var(--paint);color:#15171A}
+a{color:inherit}
+h1,h2,h3{font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:balance}
+p{margin:0;text-wrap:pretty}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+/* header */
+.bar{max-width:1200px;margin:0 auto;padding:22px var(--gutter);display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--rule)}
+.mark{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.01em;text-decoration:none}
+.mark::before{content:"";width:12px;height:12px;background:var(--paint);box-shadow:inset 0 0 0 1.5px var(--ink)}
+nav{display:flex;gap:24px;font-size:15px}
+nav a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;text-decoration-color:var(--rule);transition:text-decoration-color .35s var(--ease)}
+nav a:hover{text-decoration-color:var(--ink)}
+
+.frame{max-width:1200px;margin:0 auto;padding:0 var(--gutter)}
+
+/* first viewport: 12-column survey grid */
+.intro{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;align-items:start;padding:clamp(40px,8vh,96px) 0 clamp(56px,9vh,104px)}
+.guide{position:absolute;top:0;bottom:0;z-index:-1;width:1px;left:calc((100% - 1px) * var(--n) / 12);background:var(--grid);pointer-events:none}
+.copy{grid-column:1/span 7;padding-top:8px}
+h1{font-size:clamp(38px,5vw,64px);letter-spacing:-.045em;line-height:1}
+h1 mark{color:#15171A;padding:0 .06em;background:linear-gradient(var(--paint),var(--paint)) no-repeat 0 80%/0% .34em;animation:paint 1.1s var(--ease) .7s forwards}
+@keyframes paint{to{background-size:100% .34em}}
+.lead{margin-top:28px;font-size:clamp(17px,1.6vw,20px);line-height:1.5;max-width:46ch}
+.spec{margin-top:44px;width:100%;max-width:560px;border-collapse:collapse;font-size:15px}
+.spec th,.spec td{padding:12px 0;border-top:1px solid var(--rule);text-align:left;vertical-align:top}
+.spec tr:last-child th,.spec tr:last-child td{border-bottom:1px solid var(--rule)}
+.spec th{width:34%;font-weight:500;color:var(--muted)}
+.spec td{font-weight:500}
+
+/* upload sheet */
+.sheet{grid-column:8/span 5;background:var(--sheet);border:1px solid var(--ink);padding:clamp(20px,2.4vw,28px)}
+.sheet h2{font-size:22px}
+.drop{position:relative;margin:20px 0 22px;min-height:230px;border:1px solid var(--rule);display:grid;place-items:center;overflow:hidden;transition:border-color .4s var(--ease)}
+.drop:hover{border-color:var(--ink)}
+.drop:focus-within{outline:2px solid var(--ink);outline-offset:3px}
+.drop input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:2}
+.drop-text{position:relative;z-index:1;pointer-events:none;color:var(--muted);font-size:15px;padding:16px;text-align:center}
+.drop.has-file .drop-text{position:absolute;z-index:3;left:12px;top:12px;max-width:calc(100% - 24px);padding:4px 8px;background:var(--paper);color:var(--ink);font-family:var(--mono);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#preview{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--paper);z-index:1}
+.drop.is-missing{border-color:var(--danger);box-shadow:inset 0 0 0 1px var(--danger)}
+.drop.is-missing .drop-text{color:var(--danger);font-weight:600}
+.scan{position:absolute;left:0;right:0;top:0;height:2px;background:var(--paint);box-shadow:0 0 0 1px var(--ink);z-index:4;opacity:0}
+.is-scanning .scan{opacity:1;animation:sweep 1.6s var(--ease) infinite}
+@keyframes sweep{from{top:0}to{top:calc(100% - 2px)}}
+.go{width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;border:0;border-radius:0;background:var(--ink);color:var(--paper);font:600 16px/1 var(--sans);padding:18px 20px;cursor:pointer;transition:background-color .35s var(--ease)}
+.go:hover{background:color-mix(in srgb,var(--ink) 84%,var(--paper))}
+.go:active{transform:translateY(1px)}
+.go svg{width:20px;height:20px;flex:none;transition:transform .5s var(--ease)}
+.go:hover svg{transform:translateX(4px)}
+.is-scanning .go{cursor:progress}
+.small{margin-top:14px;font-size:14px;color:var(--muted)}
+.error{margin-top:16px;color:var(--danger);font-weight:600}
+
+/* results */
+.results{margin-top:clamp(56px,10vh,112px);border-top:1px solid var(--ink);padding-top:clamp(28px,4vh,40px)}
+.results-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px 32px}
+.results h2{font-size:clamp(26px,3vw,36px)}
+.meta{color:var(--muted);font-size:15px}
+.meta strong{color:var(--ink);font-weight:600}
+.board{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:32px;margin-top:36px;align-items:start}
+.tally{grid-column:1/span 5}
+.num{display:block;font-weight:700;font-size:clamp(76px,10vw,132px);letter-spacing:-.06em;line-height:.82;font-variant-numeric:tabular-nums}
+.cells{display:grid;grid-template-columns:repeat(10,1fr);width:100%;max-width:440px;margin-top:26px;border-top:1px solid var(--ink);border-left:1px solid var(--ink)}
+.cell{aspect-ratio:1;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.cell.on{background:var(--paint);box-shadow:inset 0 0 0 1px var(--ink);animation:fill .5s var(--ease) both;animation-delay:calc(var(--i) * 28ms)}
+@keyframes fill{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+.tally-note{margin-top:14px;font-size:14px;color:var(--muted)}
+.detections{grid-column:7/span 6}
+.det{width:100%;border-collapse:collapse;font-size:15px}
+.det th,.det td{text-align:left;padding:13px 0;border-bottom:1px solid var(--rule);vertical-align:middle}
+.det thead th{font-weight:500;color:var(--muted);border-bottom:1px solid var(--ink)}
+.det .type{font-weight:500}
+.swatch{display:inline-block;width:10px;height:10px;margin-right:10px;background:var(--c);box-shadow:inset 0 0 0 1px var(--ink);vertical-align:0}
+.score{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center}
+.pct{font-family:var(--mono);font-size:14px}
+.track{display:block;height:6px;background:var(--grid);box-shadow:inset 0 0 0 1px var(--rule)}
+.track i{display:block;height:100%;width:var(--w);background:var(--ink);transform-origin:left;animation:grow .9s var(--ease) .25s both}
+@keyframes grow{from{transform:scaleX(0)}to{transform:none}}
+.det .empty{color:var(--muted);padding:18px 0}
+.pictures{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:56px}
+.pictures figure{margin:0}
+.pictures h3{font-size:15px;font-weight:600;letter-spacing:0;margin-bottom:12px}
+.pictures img{display:block;width:100%;height:auto;max-height:480px;object-fit:contain;background:var(--grid);border:1px solid var(--rule)}
+.download{display:inline-flex;align-items:center;gap:12px;margin-top:32px;padding:14px 20px;border:1px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:600;transition:background-color .35s var(--ease),color .35s var(--ease)}
+.download:hover{background:var(--ink);color:var(--paper)}
+.download svg{width:18px;height:18px}
+
+/* footer note */
+.notes{margin-top:clamp(64px,12vh,120px);border-top:1px solid var(--rule);padding:28px 0 56px;font-size:14px;color:var(--muted);max-width:68ch}
+
+/* load-in and scroll reveal */
+.rise{animation:rise .9s var(--ease) both}
+.d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.js .reveal.in{opacity:1;transform:none}
+
+@media (max-width:860px){
+  .copy,.sheet,.tally,.detections{grid-column:1/-1}
+  .intro{display:flex;flex-direction:column;align-items:stretch}
+  .copy{display:contents}
+  .copy h1{order:1}
+  .lead{order:2}
+  .sheet{order:3;margin-top:44px}
+  .spec{order:4;margin-top:40px}
+  .detections{margin-top:12px}
+  .pictures{grid-template-columns:1fr}
+  nav{gap:16px}
+}
+@media (max-width:420px){
+  .spec th{width:40%}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .scan{display:none!important}
+  .js .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="/">RoadScan</a>
+  <nav aria-label="Sections">
+    <a href="#upload">Upload</a>
+    {% if result %}<a href="#results">Results</a>{% endif %}
+    <a href="#notes">Notes</a>
+  </nav>
+</header>
+
+<main class="frame">
+  <section class="intro" id="upload">
+    <span class="guide" style="--n:0" aria-hidden="true"></span><span class="guide" style="--n:1" aria-hidden="true"></span><span class="guide" style="--n:2" aria-hidden="true"></span><span class="guide" style="--n:3" aria-hidden="true"></span><span class="guide" style="--n:4" aria-hidden="true"></span><span class="guide" style="--n:5" aria-hidden="true"></span><span class="guide" style="--n:6" aria-hidden="true"></span><span class="guide" style="--n:7" aria-hidden="true"></span><span class="guide" style="--n:8" aria-hidden="true"></span><span class="guide" style="--n:9" aria-hidden="true"></span><span class="guide" style="--n:10" aria-hidden="true"></span><span class="guide" style="--n:11" aria-hidden="true"></span><span class="guide" style="--n:12" aria-hidden="true"></span>
+    <div class="copy">
+      <h1 class="rise">Detect road damage in a <mark>photograph</mark></h1>
+      <p class="lead rise d1">Upload a JPG or PNG. RoadScan marks longitudinal cracks, transverse cracks, alligator cracks and potholes, and shows its confidence for each one.</p>
+      <table class="spec rise d2">
+        <tr><th scope="row">Input</th><td>JPG or PNG, up to 8 MB</td></tr>
+        <tr><th scope="row">Model</th><td>Faster R-CNN, ResNet50-FPN</td></tr>
+        <tr><th scope="row">Runs</th><td>On this machine, on the CPU</td></tr>
+        <tr><th scope="row">Scores</th><td>Not calibrated probabilities</td></tr>
+      </table>
+    </div>
+
+    <aside class="sheet rise d3">
+      <h2>Upload a road image</h2>
+      <form id="upload-form" method="post" enctype="multipart/form-data">
+        <div class="drop" id="drop">
+          <input id="image" type="file" name="image" accept="image/jpeg,image/png" required aria-describedby="limits">
+          <span class="drop-text" id="drop-label" aria-hidden="true">Choose a JPG or PNG</span>
+          <span class="scan" aria-hidden="true"></span>
+        </div>
+        <button id="go" class="go" type="submit"><span>Detect road damage</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 10h13M11 4l6 6-6 6"/></svg></button>
+      </form>
+      <p id="limits" class="small">JPG or PNG · maximum 8 MB</p>
+      {% if error %}<p class="error" role="alert">{{error}}</p>{% endif %}
+    </aside>
+  </section>
+
+  {% if result %}
+  {% set colours = ['#ef4444','#2563eb','#d97706','#16a34a'] %}
+  <section class="results reveal" id="results">
+    <div class="results-head">
+      <h2>Detection results</h2>
+      <p class="meta"><strong>{{rows|length}}</strong> detections · CPU inference {{'%.3f'|format(seconds)}} s · threshold {{'%.0f'|format(threshold*100)}}%</p>
+    </div>
+
+    <div class="board">
+      <div class="tally">
+        <span class="num">{{rows|length}}</span>
+        <div class="cells" aria-hidden="true">{% for i in range(50) %}<span class="cell{% if i < rows|length %} on{% endif %}" style="--i:{{ i }}"></span>{% endfor %}</div>
+        <p class="tally-note">One cell per detection, up to 50.</p>
+      </div>
+
+      <div class="detections">
+        <table class="det">
+          <thead><tr><th scope="col">Damage type</th><th scope="col">Confidence</th></tr></thead>
+          <tbody>
+          {% for r in rows %}
+            <tr>
+              <td class="type"><span class="swatch" style="--c:{{ colours[r.label-1] }}"></span>{{r.name}}</td>
+              <td><span class="score"><span class="pct">{{'%.2f'|format(r.score*100)}}%</span><span class="track" aria-hidden="true"><i style="--w:{{'%.2f'|format(r.score*100)}}%"></i></span></span></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="2" class="empty">No detections above threshold; damage may still be present.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="pictures">
+      <figure>
+        <h3>Original</h3>
+        <img src="{{original}}" alt="Original road image">
+      </figure>
+      <figure>
+        <h3>Predicted damage</h3>
+        <img src="{{result}}" alt="Annotated road image">
+      </figure>
+    </div>
+
+    <p><a class="download" href="{{result}}" download="road_detection.png">Download result<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 3v10M5.5 8.5 10 13l4.5-4.5M3 17h14"/></svg></a></p>
+  </section>
+  {% endif %}
+
+  <footer class="notes" id="notes">
+    <p>Educational inspection prototype. Predictions may miss damage or produce false alarms; confirm findings through human inspection.</p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var form = document.getElementById('upload-form');
+  var input = document.getElementById('image');
+  var preview = null;
+  var label = document.getElementById('drop-label');
+  var drop = document.getElementById('drop');
+  var go = document.getElementById('go');
+
+  input.addEventListener('change', function () {
+    var f = this.files[0];
+    if (f) {
+      if (!preview) {
+        preview = document.createElement('img');
+        preview.id = 'preview';
+        preview.alt = 'Selected road image';
+        drop.insertBefore(preview, drop.querySelector('.scan'));
+      }
+      preview.src = URL.createObjectURL(f);
+      label.textContent = f.name;
+      drop.classList.add('has-file');
+      drop.classList.remove('is-missing');
+    }
+  });
+
+  input.addEventListener('invalid', function () {
+    drop.classList.add('is-missing');
+    label.textContent = 'Choose a JPG or PNG first';
+  });
+
+  form.addEventListener('submit', function () {
+    form.classList.add('is-scanning');
+    go.querySelector('span').textContent = 'Scanning';
+  });
+
+  var results = document.getElementById('results');
+  if (results) {
+    results.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  var items = document.querySelectorAll('.reveal');
+  if (!('IntersectionObserver' in window) || reduce) {
+    items.forEach(function (el) { el.classList.add('in'); });
+    return;
+  }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.12 });
+  items.forEach(function (el) { io.observe(el); });
+})();
+</script>
+</body>
+</html>
