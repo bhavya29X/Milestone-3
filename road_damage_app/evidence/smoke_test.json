@@ -1,0 +1,17 @@
+{
+  "environment": "macOS-27.2-arm64-arm-64bit-Mach-O",
+  "torch": "2.10.0",
+  "torchvision": "0.25.0",
+  "threads": 2,
+  "home_http": 200,
+  "invalid_http": 400,
+  "invalid_response": {
+    "error": "Invalid image"
+  },
+  "synthetic_api_http": 200,
+  "synthetic_api_result": {
+    "detections": [],
+    "seconds": 0.5403124579970608
+  },
+  "synthetic_web_http": 200
+}
