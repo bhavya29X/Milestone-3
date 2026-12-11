@@ -42,7 +42,7 @@ from pathlib import Path
 
 LOCAL_TEST = os.environ.get("ROADSCAN_LOCAL_TEST")  # only set when testing on a laptop
 
-EPOCHS = 8               # extra epochs on top of the shipped model
+EPOCHS = 3               # extra epochs on top of the shipped model (~2.6 h each on a T4)
 BATCH_SIZE = 4
 BASE_LR = 0.01           # for batch 4; warmup then cosine decay
 WARMUP_STEPS = 500
