@@ -1,4 +1,4 @@
-import base64,io
+import base64,io,os
 from flask import Flask,render_template,request,jsonify
 from PIL import Image,UnidentifiedImageError
 from inference import Detector,annotate
@@ -39,4 +39,4 @@ def api():
         app.logger.exception('Model inference failed')
         return jsonify(error='Model unavailable'),503
     return jsonify(detections=rows,seconds=seconds)
-if __name__=='__main__': app.run(host='127.0.0.1',port=5000,debug=False)
+if __name__=='__main__': app.run(host=os.environ.get('HOST','127.0.0.1'),port=int(os.environ.get('PORT','5000')),debug=False)

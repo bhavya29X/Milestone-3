@@ -1,0 +1,6 @@
+# macOS install (Apple Silicon or Intel). requirements.txt pins Windows/Linux "+cpu" wheels
+# that are not published for macOS, so this file uses the standard PyPI builds of the same versions.
+torch==2.10.0
+torchvision==0.25.0
+Flask==3.1.2
+Pillow==12.3.0
